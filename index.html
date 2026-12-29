@@ -53,10 +53,12 @@ h2{font-size:1.35rem;font-weight:700}
 .wrap{width:min(1120px,100%);margin:auto;padding:0 16px}
 .soft{color:var(--soft)}
 
-header .wrap{display:flex;align-items:center;gap:10px;padding-block:14px}
+header .wrap{display:flex;align-items:center;gap:4px;padding-block:14px}
 h1{font-size:1.15rem;font-weight:700;margin-right:auto}
 .icon-btn{min-width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--ink)}
 .icon-btn:hover{background:var(--sunk)}
+#account{position:relative}#dot{position:absolute;right:8px;top:8px;width:10px;height:10px;border-radius:50%;background:#2f9e5b;border:2px solid var(--bg)}#dot.wait{background:var(--marigold)}
+.linkish{padding:0;min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:3px}footer a{color:inherit}
 .icon-btn svg{width:22px;height:22px}
 svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
@@ -181,6 +183,7 @@ hr{border:0;border-top:1px solid var(--line)}
     <button data-view="progress"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-7"/></svg>Progress</button>
     <button data-view="history"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>History</button>
   </nav>
+  <button class="icon-btn" id="account" aria-label="Account: not signed in"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/></svg><i id="dot" hidden></i></button>
   <button class="icon-btn" id="theme" aria-label="Switch light or dark mode"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500z"/></svg></button>
   <button class="icon-btn" id="menu" aria-label="Backup and settings"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
 </div></header>
@@ -250,7 +253,7 @@ hr{border:0;border-top:1px solid var(--line)}
   </section>
 
   <section id="v-history" hidden><h2>History</h2><p class="soft" id="hcount"></p><div id="hist"></div></section>
-  <footer>Your entries stay in this browser. Nobody else who opens this site can see them.</footer>
+  <footer><p id="where"></p><button class="linkish" id="footsign">Sign in to keep them safe on all your devices</button><p><a href="privacy.html">Privacy</a></p></footer>
 </main>
 
 <div id="toast" role="status" hidden></div>
@@ -270,6 +273,17 @@ hr{border:0;border-top:1px solid var(--line)}
   <h2 id="l-title">Save this today?</h2>
   <div class="stack"><p class="bignote" id="l-num" aria-live="polite"></p>
   <div class="pair"><button class="btn quiet" id="l-again">Try another</button><button class="btn" id="l-save">Save it</button></div></div>
+</dialog>
+
+<dialog id="d-account" aria-labelledby="c-title">
+  <button class="icon-btn x" data-close aria-label="Close">✕</button>
+  <h2 id="c-title"></h2>
+  <p id="c-text" class="soft"></p>
+  <p id="c-err" role="alert" style="color:var(--danger);font-weight:600;margin-top:10px" hidden></p>
+  <div class="stack" id="c-out"><button class="btn" id="signin" disabled>Continue with Google</button>
+    <p class="soft">You can keep using the tracker without an account. <a href="privacy.html" style="color:inherit">Read what we store</a>.</p></div>
+  <div class="stack" id="c-in" hidden><button class="btn" id="syncnow">Sync now</button><button class="btn quiet" id="signout">Sign out</button>
+    <hr><button class="btn danger" id="delacc">Delete my account</button></div>
 </dialog>
 
 <dialog id="d-menu" aria-labelledby="m-title">
@@ -317,17 +331,22 @@ const validDate = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && !
 
 /* ---------- Saved data (same format as the first version, so old entries carry over) ---------- */
 const themeNow = () => document.documentElement.dataset.theme;
-let state = { entries: {}, theme: themeNow(), defaultTag: PLACES[0], interestRate: 2.5, places: [], lastBackup: null };
+let state = { entries: {}, theme: themeNow(), defaultTag: PLACES[0], interestRate: 2.5, places: [], lastBackup: null, gone: {}, settingsAt: 0, owner: null, synced: 0 };
+let base = {}, baseSet = '';
 function clean(raw) {
+  const num = v => Number.isFinite(v) && v > 0 ? v : 0;
   const text = v => typeof v === 'string' && v.trim() ? v.trim().slice(0, 30) : null;
   const out = { entries: {}, theme: raw.theme === 'light' || raw.theme === 'dark' ? raw.theme : themeNow(),
     defaultTag: text(raw.defaultTag) || PLACES[0], places: [],
     interestRate: Number.isFinite(raw.interestRate) ? Math.min(20, Math.max(0, raw.interestRate)) : 2.5,
-    lastBackup: validDate(raw.lastBackup) ? raw.lastBackup : null };
+    lastBackup: validDate(raw.lastBackup) ? raw.lastBackup : null, gone: {},
+    settingsAt: num(raw.settingsAt), owner: typeof raw.owner === 'string' ? raw.owner : null, synced: num(raw.synced) };
+  for (const [k, t] of Object.entries(raw.gone && typeof raw.gone === 'object' ? raw.gone : {})) if (+k >= 1 && +k <= N && Number.isInteger(+k) && num(t)) out.gone[+k] = t;
   for (const [k, e] of Object.entries(raw.entries)) {
     const n = Number(k);
     if (!Number.isInteger(n) || n < 1 || n > N || !e || !validDate(e.date)) continue;
     out.entries[n] = { amount: n, date: e.date, timestamp: Number.isFinite(e.timestamp) ? e.timestamp : dayNo(e.date) * DAY, tag: text(e.tag) || PLACES[0] };
+    out.entries[n].u = num(e.u) || out.entries[n].timestamp;
   }
   const extra = [...(Array.isArray(raw.places) ? raw.places.map(text) : []), out.defaultTag, ...Object.values(out.entries).map(e => e.tag)];
   out.places = [...new Set(extra.filter(p => p && !PLACES.includes(p)))];
@@ -336,10 +355,24 @@ function clean(raw) {
 const usable = p => p && typeof p === 'object' && p.entries && typeof p.entries === 'object' && !Array.isArray(p.entries);
 function load() {
   let raw = null;
-  try { raw = localStorage.getItem(KEY); if (!raw) return; const p = JSON.parse(raw); if (!usable(p)) throw 0; state = clean(p); }
+  try { raw = localStorage.getItem(KEY); if (!raw) return; const p = JSON.parse(raw); if (!usable(p)) throw 0; state = clean(p); mark(); }
   catch { if (raw) try { localStorage.setItem(KEY + '_damaged', raw); } catch {} }
 }
+/* Every change gets a time stamp, so two devices can be merged entry by entry */
+const print = e => e.date + '|' + e.tag, settings = () => JSON.stringify([state.defaultTag, state.interestRate, state.places]);
+function mark() { base = {}; for (const n in state.entries) base[n] = print(state.entries[n]); baseSet = settings(); }
 function persist() {
+  let changed = false;
+  for (let n = 1; n <= N; n++) {
+    const e = state.entries[n], now = e && print(e);
+    if (now === base[n]) continue;
+    const t = Math.max(Date.now(), (e && e.u || 0) + 1, (state.gone[n] || 0) + 1); changed = true;
+    if (e) { e.u = t; delete state.gone[n]; } else state.gone[n] = t;
+  }
+  if (settings() !== baseSet) { state.settingsAt = Math.max(Date.now(), state.settingsAt + 1); changed = true; }
+  mark(); const ok = write(); if (changed) queueSync(); return ok;
+}
+function write() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
   catch { toast('Not stored: this browser is blocking storage. Download a backup from settings.'); return false; }
 }
@@ -380,7 +413,107 @@ function celebrate() {
 let askYes;
 function ask(title, text, ok, yes) { $('a-title').textContent = title; $('a-text').textContent = text; $('a-ok').textContent = ok; askYes = yes; $('d-ask').showModal(); }
 $('a-ok').onclick = () => { $('d-ask').close(); askYes(); };
-function replaceAll(next, msg) { const old = state; state = next; persist(); render(); toast(msg, () => { state = old; persist(); render(); }); }
+/* Swap in other entries but keep the account link and change history, so the change syncs correctly */
+function replaceAll(next, msg) {
+  const old = { ...state, entries: structuredClone(state.entries) };
+  const put = s => { state = { ...s, gone: state.gone, settingsAt: state.settingsAt, owner: state.owner, synced: state.synced, entries: structuredClone(s.entries) }; persist(); render(); };
+  put(next); toast(msg, () => put(old));
+}
+
+/* ---------- Account and sync ----------
+   The browser copy is always the one in use. Syncing reads the cloud copy, merges, and writes back.
+   For each amount the latest change wins, whether it was a save, an edit or a removal. */
+let cloud = null, user = null, syncing = false, again = false, syncTimer, dirty = false, fail = '', loading;
+const loadCloud = () => loading ||= import('./cloud.js').then(m => { cloud = m; m.watch(onUser); return m; }).catch(e => { loading = null; throw e; });
+const pack = s => ({ v: 1, gone: { ...s.gone }, settingsAt: s.settingsAt, settings: { place: s.defaultTag, rate: s.interestRate, places: s.places.slice(0, 40) },
+  entries: Object.fromEntries(Object.values(s.entries).map(e => [e.amount, { d: e.date, p: e.tag, t: e.timestamp, u: e.u }])) });
+function unpack(r) {
+  const entries = {}, set = r.settings || {};
+  for (const [n, e] of Object.entries(r.entries || {})) if (e) entries[n] = { date: e.d, tag: e.p, timestamp: e.t, u: e.u };
+  return clean({ entries, gone: r.gone, settingsAt: r.settingsAt, defaultTag: set.place, interestRate: set.rate, places: set.places });
+}
+function merge(a, b) {
+  const out = { ...a, entries: {}, gone: {} };
+  for (let n = 1; n <= N; n++) {
+    const e = [a.entries[n], b.entries[n]].filter(Boolean).sort((x, y) => y.u - x.u || (print(x) < print(y) ? 1 : -1))[0];
+    const g = Math.max(a.gone[n] || 0, b.gone[n] || 0);
+    if (e && e.u >= g) out.entries[n] = { ...e }; else if (g) out.gone[n] = g;
+  }
+  if (b.settingsAt > a.settingsAt) { out.defaultTag = b.defaultTag; out.interestRate = b.interestRate; out.settingsAt = b.settingsAt; }
+  out.places = [...new Set([...a.places, ...b.places])].filter(p => !PLACES.includes(p)).sort();
+  return out;
+}
+const same = (a, b) => { const sort = v => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sort(v[k])])) : v; return JSON.stringify(sort(a)) === JSON.stringify(sort(b)); };
+function queueSync() { if (!state.owner) return; dirty = true; clearTimeout(syncTimer); syncTimer = setTimeout(sync, 1500); drawAccount(); }
+async function sync() {
+  if (!user || !cloud || state.owner !== user.uid) return false;
+  if (syncing) { again = true; return false; }
+  clearTimeout(syncTimer); syncing = true; again = false; dirty = false; drawAccount();
+  const uid = user.uid; let got = null, removed = false;
+  try {
+    await cloud.update(uid, r => {
+      got = null; removed = !r && state.synced > 0; if (removed) return null; /* account data was deleted on another device */
+      if (r) got = unpack(r);
+      const next = pack(got ? merge(state, got) : state);
+      if (r) { const { updatedAt, ...old } = r; if (same(old, next)) return null; }
+      return next;
+    });
+    if (state.owner !== uid) return false;
+    if (removed) { state.owner = null; state.synced = 0; write(); await cloud.leave(); toast('This account was deleted. Your entries are still on this device.'); return false; }
+    const before = JSON.stringify(state.entries) + settings();
+    if (got) state = merge(state, got); /* merge again: something may have changed while waiting */
+    state.synced = Date.now(); mark(); write(); fail = '';
+    if (JSON.stringify(state.entries) + settings() !== before) render();
+    return true;
+  } catch (e) {
+    dirty = true; const c = String(e && e.code);
+    fail = /permission/.test(c) ? 'The cloud refused the request. Please try again later.' : /exhausted/.test(c) ? 'The free sync limit is used up for today. Your entries are safe here and will sync later.' : 'Could not reach the cloud. Your entries are safe here and will sync later.';
+    return false;
+  } finally { syncing = false; if (again) queueSync(); drawAccount(); }
+}
+const stash = uid => KEY + '_user_' + uid;
+function onUser(u) {
+  user = u;
+  if (u && state.owner !== u.uid) {
+    const guest = !state.owner, keep = { theme: state.theme };
+    try {
+      if (guest) { if (list().length) localStorage.setItem(KEY + '_before_sync', JSON.stringify(state)); }
+      else localStorage.setItem(stash(state.owner), JSON.stringify(state)); /* someone else's unsynced entries: set aside, never mixed in */
+    } catch { fail = 'This browser is blocking storage, so syncing is off.'; user = null; cloud.leave(); return drawAccount(); }
+    if (guest) state.gone = {}; /* removals made before signing in must not delete account entries */
+    else state = clean({ entries: {}, ...keep });
+    try { const old = JSON.parse(localStorage.getItem(stash(u.uid))); if (usable(old)) { state = { ...merge(state, clean(old)), theme: keep.theme }; localStorage.removeItem(stash(u.uid)); } } catch {}
+    state.owner = u.uid; state.synced = 0; mark(); write(); render();
+    sync().then(ok => { if (ok) { $('d-account').close(); toast(`Signed in. ${plural(list().length, 'amount')} synced.`); } });
+  } else if (u) sync();
+  drawAccount();
+}
+function drawAccount() {
+  const on = !!user, linked = !!state.owner, d = $('dot');
+  d.hidden = !linked; d.className = dirty || fail || syncing || !on ? 'wait' : '';
+  const status = syncing ? 'Syncing now.' : fail ? fail : !on ? 'Not connected. Sign in again to keep syncing.' : dirty ? 'Changes waiting to sync.' : state.synced ? `Last synced ${new Date(state.synced).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}.` : '';
+  $('account').setAttribute('aria-label', on ? 'Account: ' + status : 'Account: not signed in');
+  $('c-title').textContent = on ? (user.name || 'Your account') : 'Keep your savings safe';
+  $('c-text').textContent = on ? `${user.email || ''} ${status}` : linked ? 'You were signed out. Sign in with the same Google account to keep syncing.' : 'Sign in and your entries are stored in your account, so a lost phone or cleared browser does not erase them. Entries already here will be added to it.';
+  $('c-out').hidden = on; $('c-in').hidden = !on; $('syncnow').disabled = syncing;
+  $('where').textContent = linked ? 'Your entries are stored in your account and on this device. Other users cannot see them.' : 'Your entries stay in this browser. Nobody else who opens this site can see them.';
+  $('footsign').hidden = on;
+}
+const accErr = t => { $('c-err').hidden = !t; $('c-err').textContent = t || ''; };
+function openAccount() {
+  accErr(''); drawAccount(); $('d-account').showModal();
+  loadCloud().then(() => { $('signin').disabled = false; }, () => accErr('Sign-in needs internet. Check your connection and open this again.'));
+}
+function authText(e) {
+  const c = String(e && e.code);
+  if (/popup-closed|cancelled-popup|user-cancelled/.test(c)) return '';
+  if (/popup-blocked/.test(c)) return 'Your browser blocked the Google window. Allow pop-ups for this site and try again.';
+  if (/not-supported|disallowed/.test(c)) return 'Google sign-in does not work inside this app’s browser. Open the site in Chrome or Safari.';
+  if (/mismatch/.test(c)) return 'Choose the same Google account you are signed in with.';
+  if (/unauthorized-domain|configuration-not-found|operation-not-allowed/.test(c)) return 'Google sign-in is not set up for this site yet.';
+  return 'Google sign-in did not finish. Check your connection and try again.';
+}
+
 
 /* ---------- Numbers ---------- */
 const slabDone = s => list().filter(e => e.amount >= s.a && e.amount <= s.b).length;
@@ -550,11 +683,11 @@ $('l-save').onclick = () => { $('d-lucky').close(); $('budget').value = ''; save
 $('place').onchange = e => { state.defaultTag = e.target.value; persist(); };
 $('status').onchange = drawWall; $('find').oninput = drawWall;
 $('rate').oninput = e => { const r = parseFloat(e.target.value); if (r >= 0 && r <= 20) { state.interestRate = r; persist(); drawProgress(); } };
-$('theme').onclick = () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; theme(); persist(); };
+$('theme').onclick = () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; theme(); write(); };
 $('menu').onclick = () => { $('m-backup').textContent = state.lastBackup ? `Last backup: ${nice(state.lastBackup)}. Clearing your browser data erases your entries, so keep a recent copy.` : 'You have not made a backup yet. Clearing your browser data erases your entries, so keep a copy.'; $('d-menu').showModal(); };
 $('export').onclick = () => {
-  state.lastBackup = today(); persist();
-  const url = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+  state.lastBackup = today(); write();
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ ...state, owner: undefined, synced: undefined, gone: undefined }, null, 2)], { type: 'application/json' }));
   const a = el('a', { href: url, download: `saving-tracker-2027-${today()}.json` }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
   $('d-menu').close(); toast('Backup downloaded');
 };
@@ -562,7 +695,7 @@ $('import').onclick = () => $('file').click();
 $('file').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return; $('d-menu').close();
   let next; try { const p = JSON.parse(await f.text()); if (!usable(p)) throw 0; next = clean(p); } catch { return toast('That file is not a Saving Tracker backup'); }
-  next.theme = state.theme; const c = Object.keys(next.entries).length;
+  next.theme = state.theme; next.lastBackup = state.lastBackup; const c = Object.keys(next.entries).length;
   const go = () => replaceAll(next, `Restored ${plural(c, 'amount')}`);
   list().length ? ask('Replace your current entries?', `The backup has ${plural(c, 'amount')}. You have ${list().length} here now.`, 'Replace', go) : go();
 };
@@ -570,17 +703,41 @@ $('addplace').onsubmit = e => { e.preventDefault(); const p = $('newplace').valu
   if (![...PLACES, ...state.places].includes(p)) state.places.push(p); state.defaultTag = p; $('newplace').value = ''; $('d-menu').close(); const ok = persist(); render(); if (ok) toast(`Now saving to ${p}`); };
 $('print').onclick = () => { $('d-menu').close(); window.print(); };
 $('reset').onclick = () => { $('d-menu').close(); if (!list().length) return toast('There is nothing to erase');
-  ask('Erase all entries?', `This removes ${plural(list().length, 'amount')} worth ${inr(total())}. Download a backup first if you may want them later.`, 'Erase', () => replaceAll({ ...state, entries: {} }, 'All entries erased')); };
+  ask('Erase all entries?', `This removes ${plural(list().length, 'amount')} worth ${inr(total())}. ${state.owner ? 'They are erased from your account and other devices too. ' : ''}Download a backup first if you may want them later.`, 'Erase', () => replaceAll({ ...state, entries: {} }, 'All entries erased')); };
 $('share').onclick = async () => {
   const text = `I have saved ${inr(total())} of ${inr(GOAL)} in the 365-day saving challenge.`, url = location.href.split('#')[0];
   try { if (navigator.share) await navigator.share({ text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); toast('Copied. Paste it anywhere.'); } }
   catch (e) { if (e.name !== 'AbortError') toast('Sharing is not available in this browser'); }
 };
-addEventListener('storage', e => { if (e.key === KEY) { load(); theme(); render(); } });
+addEventListener('storage', e => { if (e.key === KEY) { load(); theme(); render(); drawAccount(); } });
 addEventListener('resize', () => { if (view === 'progress') drawChart(); });
 let shownDay = today(); document.addEventListener('visibilitychange', () => { if (!document.hidden && shownDay !== today()) { shownDay = today(); render(); } });
 
-load(); theme(); render();
+$('account').onclick = $('footsign').onclick = openAccount;
+$('signin').onclick = () => { accErr(''); cloud.signIn().catch(e => accErr(authText(e))); };
+$('syncnow').onclick = sync;
+async function leaveNow() {
+  const uid = state.owner; user = null; await cloud.leave();
+  state = clean({ entries: {}, theme: state.theme }); mark(); write();
+  try { [stash(uid), KEY + '_before_sync'].forEach(k => localStorage.removeItem(k)); } catch {}
+  dirty = false; fail = ''; render(); drawAccount(); toast('Signed out. Your entries are safe in your account.');
+}
+$('signout').onclick = async () => {
+  $('signout').disabled = true; const ok = await sync(); $('signout').disabled = false;
+  if (!user) return; if (!ok || dirty) return accErr('Not signed out, because your latest changes have not synced yet. Try again when you are online.');
+  $('d-account').close(); ask('Sign out?', 'Your entries stay in your account and are removed from this device. Sign in again to see them.', 'Sign out', leaveNow);
+};
+$('delacc').onclick = () => { $('d-account').close(); ask('Delete your account?', 'This permanently deletes the entries stored in your account. Google will ask you to confirm it is you. Entries on this device stay here.', 'Delete account', async () => {
+  const uid = state.owner; clearTimeout(syncTimer); syncing = true; /* hold syncing so nothing is written back */
+  try { await cloud.erase(); user = null; state.owner = null; state.synced = 0; write(); dirty = false; fail = ''; try { localStorage.removeItem(stash(uid)); } catch {} toast('Account deleted. Your entries are still on this device.'); }
+  catch (e) { toast(authText(e) || 'Account not deleted'); }
+  syncing = false; drawAccount();
+}); };
+addEventListener('online', () => state.owner && loadCloud().then(sync, () => {}));
+let lastLook = Date.now(); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (dirty) sync(); } else if (state.owner && Date.now() - lastLook > 6e4) { lastLook = Date.now(); loadCloud().then(sync, () => {}); } });
+
+load(); mark(); theme(); render(); drawAccount();
+if (state.owner) loadCloud().catch(() => { fail = 'Could not reach the cloud. Your entries are safe here and will sync later.'; drawAccount(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>
