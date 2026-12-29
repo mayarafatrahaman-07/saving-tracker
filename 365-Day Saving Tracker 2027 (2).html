@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>365-Day Saving Tracker 2027 | ₹66,795 Challenge</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            slate: {
+              950: '#090d16',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* Custom scrollbar for smooth fintech feel */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.3);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.5);
+    }
+
+    /* Confetti micro-animation canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    /* Smooth tile tap & hover */
+    .grid-tile {
+      transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .grid-tile:active {
+      transform: scale(0.94);
+    }
+
+    /* Clean Print Styles for 1-365 Printable Chart */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      #tiles-grid {
+        display: grid !important;
+        grid-template-columns: repeat(15, minmax(0, 1fr)) !important;
+        gap: 4px !important;
+      }
+      .grid-tile {
+        border: 1px solid #cbd5e1 !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 4px 2px !important;
+        font-size: 10px !important;
+        box-shadow: none !important;
+      }
+      .grid-tile.tile-saved {
+        background: #d1fae5 !important;
+        border-color: #10b981 !important;
+        text-decoration: line-through !important;
+      }
+    }
+  </style>
+</head>
+<body class="font-sans bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-300 antialiased selection:bg-emerald-500/30">
+
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="no-print sticky top-0 z-30 backdrop-blur-xl bg-white/80 dark:bg-slate-950/80 border-b border-slate-200/80 dark:border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 text-white font-extrabold text-lg">
+          ₹
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">
+            365-Day Saving Tracker <span class="text-emerald-600 dark:text-emerald-400">2027</span>
+          </h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Flexible ₹1–₹365 Challenge • Goal ₹66,795</p>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- Default Deposit Tag Selector -->
+        <div class="hidden md:flex items-center gap-1.5 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5">
+          <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Save to:</span>
+          <select id="default-tag-select" class="bg-transparent text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer">
+            <option value="Airtel Bank" class="dark:bg-slate-900">Airtel Bank</option>
+            <option value="Cash Gullak" class="dark:bg-slate-900">Cash Gullak</option>
+            <option value="Coin Liquid Fund" class="dark:bg-slate-900">Coin Liquid Fund</option>
+            <option value="SBI RD" class="dark:bg-slate-900">SBI RD</option>
+          </select>
+        </div>
+
+        <button id="btn-history" title="Recent History" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 transition flex items-center gap-1.5 text-xs font-semibold">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span class="hidden sm:inline">History</span>
+        </button>
+
+        <button id="btn-backup" title="Backup & Restore" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 transition flex items-center gap-1.5 text-xs font-semibold">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          <span class="hidden sm:inline">Backup</span>
+        </button>
+
+        <button id="btn-print" title="Print 1-365 Chart" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+        </button>
+
+        <button id="btn-theme" title="Toggle Light/Dark Mode" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 transition">
+          <svg id="icon-sun" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <svg id="icon-moon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        </button>
+
+        <button id="btn-reset" title="Reset All Progress" class="p-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/50 border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Print-only Title -->
+  <div class="hidden print-only text-center mb-4">
+    <h1 class="text-xl font-bold">365-Day Saving Tracker 2027 (Goal: ₹66,795)</h1>
+    <p class="text-xs text-slate-600" id="print-summary-text"></p>
+  </div>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- 1. Top Summary Dashboard Cards -->
+    <section class="no-print grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- Card 1: Total Saved -->
+      <div class="rounded-2xl p-5 bg-white dark:bg-slate-900/70 backdrop-blur-md border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Saved</span>
+          <span id="stat-percent-badge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">0.0%</span>
+        </div>
+        <div class="flex items-baseline gap-1.5">
+          <span id="stat-saved" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">₹0</span>
+          <span class="text-xs font-medium text-slate-500 dark:text-slate-400">/ ₹66,795</span>
+        </div>
+        <div class="mt-4 w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="stat-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Card 2: Days Completed & Remaining -->
+      <div class="rounded-2xl p-5 bg-white dark:bg-slate-900/70 backdrop-blur-md border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Days Completed</span>
+          <span class="text-xs font-medium text-indigo-600 dark:text-indigo-400">Flexible Grid</span>
+        </div>
+        <div class="flex items-baseline gap-1.5">
+          <span id="stat-days" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">0</span>
+          <span class="text-xs font-medium text-slate-500 dark:text-slate-400">/ 365 days</span>
+        </div>
+        <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">
+          Remaining: <strong id="stat-remaining" class="text-slate-800 dark:text-slate-200 font-semibold">₹66,795</strong>
+        </p>
+      </div>
+
+      <!-- Card 3: Daily Streak -->
+      <div class="rounded-2xl p-5 bg-white dark:bg-slate-900/70 backdrop-blur-md border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Daily Streak</span>
+          <span class="text-lg">🔥</span>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span id="stat-streak" class="text-2xl sm:text-3xl font-extrabold text-amber-500">0</span>
+          <span class="text-xs font-medium text-slate-500 dark:text-slate-400">days active</span>
+        </div>
+        <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">
+          Best Streak: <strong id="stat-best-streak" class="text-slate-800 dark:text-slate-200 font-semibold">0 days</strong>
+        </p>
+      </div>
+
+      <!-- Card 4: Estimated Interest Preview -->
+      <div class="rounded-2xl p-5 bg-white dark:bg-slate-900/70 backdrop-blur-md border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Est. Interest</span>
+          <select id="interest-mode-select" class="text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer">
+            <option value="0">Cash Gullak (0%)</option>
+            <option value="2.5" selected>Airtel Bank (2.5%)</option>
+            <option value="6.5">SBI RD / Liquid (6.5%)</option>
+          </select>
+        </div>
+        <div class="flex items-baseline gap-1.5">
+          <span id="stat-interest" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">+₹0</span>
+          <span class="text-[11px] text-slate-500 dark:text-slate-400">est. / yr</span>
+        </div>
+        <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">
+          Projected Total: <strong id="stat-projected" class="text-slate-800 dark:text-slate-200 font-semibold">₹0</strong>
+        </p>
+      </div>
+    </section>
+
+    <!-- 2. Smart "Aaj ka Budget" Quick-Pick Bar -->
+    <section class="no-print rounded-2xl p-5 bg-gradient-to-br from-emerald-500/10 via-white to-indigo-500/10 dark:from-emerald-500/10 dark:via-slate-900/90 dark:to-indigo-500/10 border border-emerald-500/20 dark:border-emerald-500/20 shadow-sm">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold flex items-center gap-2">
+            <span>⚡ Aaj ka Budget Quick-Pick</span>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">1-Tap Save</span>
+          </h2>
+          <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">Apna aaj ka budget daalo (jaise ₹120) aur turant best matching number kaat do.</p>
+        </div>
+
+        <div class="flex items-center gap-2 w-full md:w-auto">
+          <div class="relative flex-1 md:w-44">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">₹</span>
+            <input
+              id="budget-input"
+              type="number"
+              min="1"
+              max="365"
+              placeholder="e.g. 120"
+              class="w-full pl-8 pr-3 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+          <button id="btn-lucky-pick" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold shadow-md shadow-indigo-500/20 transition flex items-center gap-1.5 whitespace-nowrap">
+            <span>🎲</span> Lucky Pick
+          </button>
+        </div>
+      </div>
+
+      <!-- Suggested Clickable Pills -->
+      <div id="budget-suggestions" class="mt-4 flex flex-wrap items-center gap-2">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- 3. Interactive Charts & Analytics -->
+    <section class="no-print grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <!-- Cumulative Growth Line Chart -->
+      <div class="lg:col-span-2 rounded-2xl p-5 bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-sm font-bold">Cumulative Savings Growth</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Progress towards ₹66,795 goal</p>
+          </div>
+          <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg">Live Chart</span>
+        </div>
+        <div class="relative h-56 w-full">
+          <canvas id="growth-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- Slab Completion Breakdown -->
+      <div class="rounded-2xl p-5 bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+        <div class="mb-3">
+          <h3 class="text-sm font-bold">Slab Completion Breakdown</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Small vs Big numbers finished</p>
+        </div>
+        <div class="relative h-48 w-full">
+          <canvas id="slab-chart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Interactive 1–365 Flexible Grid -->
+    <section class="rounded-2xl p-4 sm:p-6 bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 shadow-sm">
+      <!-- Grid Controls -->
+      <div class="no-print flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+        <div>
+          <h2 class="text-base font-bold">1–365 Flexible Saving Grid</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Tap any number to mark saved. Tap a green tile to view date or undo.</p>
+        </div>
+
+        <!-- Filters & Search -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Status Filter -->
+          <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-950 p-1 border border-slate-200 dark:border-slate-800">
+            <button data-status="all" class="status-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm transition">All</button>
+            <button data-status="remaining" class="status-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">Remaining</button>
+            <button data-status="completed" class="status-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">Completed</button>
+          </div>
+
+          <!-- Search Box -->
+          <div class="relative w-32 sm:w-36">
+            <input
+              id="grid-search"
+              type="number"
+              min="1"
+              max="365"
+              placeholder="Find ₹..."
+              class="w-full pl-3 pr-7 py-2 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+            <button id="clear-search" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Range Tabs -->
+      <div class="no-print flex items-center gap-2 overflow-x-auto pb-2 mb-4">
+        <button data-range="all" class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white whitespace-nowrap transition">All (₹1–365)</button>
+        <button data-range="1-50" class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 whitespace-nowrap transition">₹1 – ₹50</button>
+        <button data-range="51-150" class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 whitespace-nowrap transition">₹51 – ₹150</button>
+        <button data-range="151-250" class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 whitespace-nowrap transition">₹151 – ₹250</button>
+        <button data-range="251-365" class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 whitespace-nowrap transition">₹251 – ₹365</button>
+      </div>
+
+      <!-- 365 Numbered Tiles Grid -->
+      <div id="tiles-grid" class="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 xl:grid-cols-15 gap-2">
+        <!-- Rendered dynamically -->
+      </div>
+      <div id="empty-grid-msg" class="hidden py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+        Koi number match nahi hua. Filter change karke dekho!
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODALS & DRAWERS ==================== -->
+
+  <!-- 1. Tile Detail / Undo Modal -->
+  <div id="tile-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-extrabold text-base">✓</div>
+          <div>
+            <h3 id="modal-tile-amount" class="text-lg font-extrabold">₹100 Saved</h3>
+            <p id="modal-tile-date" class="text-xs text-slate-500 dark:text-slate-400">Saved on --</p>
+          </div>
+        </div>
+        <button id="close-tile-modal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Deposit Location / Tag</label>
+        <select id="modal-tile-tag" class="w-full rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <option value="Airtel Bank">Airtel Bank</option>
+          <option value="Cash Gullak">Cash Gullak</option>
+          <option value="Coin Liquid Fund">Coin Liquid Fund</option>
+          <option value="SBI RD">SBI RD</option>
+        </select>
+      </div>
+
+      <div class="flex items-center gap-2 pt-2">
+        <button id="btn-undo-tile" class="flex-1 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-bold transition">
+          Undo / Unmark
+        </button>
+        <button id="btn-save-tile-tag" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+          Update Tag
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Recent History Drawer -->
+  <div id="history-drawer" class="no-print fixed inset-0 z-50 hidden justify-end bg-slate-950/70 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 w-full max-w-md h-full flex flex-col shadow-2xl">
+      <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">Recent Saving History</h3>
+          <p id="history-count" class="text-xs text-slate-500 dark:text-slate-400">0 entries recorded</p>
+        </div>
+        <button id="close-history" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white">✕</button>
+      </div>
+      <div id="history-list" class="flex-1 overflow-y-auto p-4 space-y-2.5">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Backup & Restore Modal -->
+  <div id="backup-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Backup & Restore Data</h3>
+        <button id="close-backup" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400">
+        Tumhara data browser ke localStorage mein automatically save hota hai. Phone change karne se pehle JSON backup download kar lena.
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        <button id="btn-export-json" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center justify-center gap-2">
+          <span>⬇️</span> Export Backup (JSON)
+        </button>
+        <label class="py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer">
+          <span>⬆️</span> Import Backup (JSON)
+          <input id="input-import-json" type="file" accept=".json" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Custom Reset Confirmation Modal (No browser confirm()) -->
+  <div id="reset-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center text-2xl">⚠️</div>
+      <div>
+        <h3 class="text-base font-bold">Reset All Progress?</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          Isse tumhare saare 365-day entries aur streak delete ho jayenge. Pehle Backup download karna safe rahega.
+        </p>
+      </div>
+      <div class="flex items-center gap-2 pt-2">
+        <button id="cancel-reset" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold transition">
+          Cancel
+        </button>
+        <button id="confirm-reset" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition">
+          Yes, Reset All
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // Constants
+      const TOTAL_GOAL = 66795; // Sum of 1..365
+      const STORAGE_KEY = 'saving_tracker_2027_v1';
+
+      // App State
+      let state = {
+        entries: {}, // { "120": { amount: 120, date: "2027-01-05", timestamp: 1799..., tag: "Airtel Bank" } }
+        theme: 'dark',
+        defaultTag: 'Airtel Bank',
+        interestRate: 2.5
+      };
+
+      // UI Filter State
+      let currentStatusFilter = 'all'; // all | remaining | completed
+      let currentRangeFilter = 'all';  // all | 1-50 | 51-150 | 151-250 | 251-365
+      let currentSearch = '';
+      let activeModalNumber = null;
+
+      // Chart Instances
+      let growthChart = null;
+      let slabChart = null;
+
+      // Helpers
+      const formatINR = (num) => '₹' + Math.round(num).toLocaleString('en-IN');
+
+      const getTodayISO = () => {
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      };
+
+      const formatDateNice = (iso) => {
+        try {
+          const [y, m, d] = iso.split('-');
+          const dt = new Date(Number(y), Number(m) - 1, Number(d));
+          return dt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+        } catch {
+          return iso;
+        }
+      };
+
+      // Load & Save State with try/catch
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              state = {
+                entries: parsed.entries || {},
+                theme: parsed.theme || 'dark',
+                defaultTag: parsed.defaultTag || 'Airtel Bank',
+                interestRate: typeof parsed.interestRate === 'number' ? parsed.interestRate : 2.5
+              };
+            }
+          }
+        } catch (err) {
+          console.error('Failed to load state:', err);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error('Failed to save state:', err);
+          showToast('Storage full! Please export a JSON backup.', 'error');
+        }
+      }
+
+      // Theme Management
+      function applyTheme() {
+        const html = document.documentElement;
+        if (state.theme === 'dark') {
+          html.classList.add('dark');
+        } else {
+          html.classList.remove('dark');
+        }
+        updateCharts();
+      }
+
+      // Toast Notification
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const colors = type === 'error'
+          ? 'bg-rose-600 text-white'
+          : type === 'info'
+          ? 'bg-indigo-600 text-white'
+          : 'bg-emerald-600 text-white';
+
+        toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center justify-between gap-3 transform transition-all duration-300 translate-y-2 opacity-0 ${colors}`;
+        toast.innerHTML = `<span>${message}</span>`;
+        container.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('translate-y-2', 'opacity-0');
+          setTimeout(() => toast.remove(), 300);
+        }, 2800);
+      }
+
+      // Lightweight Confetti Animation for Milestones
+      function triggerConfetti() {
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const particles = [];
+        const colors = ['#10b981', '#34d399', '#6366f1', '#f59e0b', '#ec4899'];
+
+        for (let i = 0; i < 85; i++) {
+          particles.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height * 0.4 - 20,
+            w: Math.random() * 8 + 4,
+            h: Math.random() * 5 + 3,
+            vx: (Math.random() - 0.5) * 6,
+            vy: Math.random() * 4 + 2,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            rot: Math.random() * 360,
+            vRot: (Math.random() - 0.5) * 10
+          });
+        }
+
+        let frames = 0;
+        function animate() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          particles.forEach((p) => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.12;
+            p.rot += p.vRot;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate((p.rot * Math.PI) / 180);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          });
+          frames++;
+          if (frames < 110) {
+            requestAnimationFrame(animate);
+          } else {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+          }
+        }
+        animate();
+      }
+
+      // Calculate Streaks from unique YYYY-MM-DD dates
+      function calculateStreaks() {
+        const dateSet = new Set(Object.values(state.entries).map((e) => e.date));
+        if (dateSet.size === 0) return { current: 0, best: 0 };
+
+        const sortedDates = Array.from(dateSet).sort();
+        let best = 1;
+        let run = 1;
+
+        for (let i = 1; i < sortedDates.length; i++) {
+          const prev = new Date(sortedDates[i - 1] + 'T00:00:00');
+          const curr = new Date(sortedDates[i] + 'T00:00:00');
+          const diffDays = Math.round((curr - prev) / (1000 * 60 * 60 * 24));
+          if (diffDays === 1) {
+            run++;
+            if (run > best) best = run;
+          } else {
+            run = 1;
+          }
+        }
+
+        // Current streak checks if today or yesterday is the latest date
+        const todayStr = getTodayISO();
+        const todayDt = new Date(todayStr + 'T00:00:00');
+        const lastDt = new Date(sortedDates[sortedDates.length - 1] + 'T00:00:00');
+        const gapFromToday = Math.round((todayDt - lastDt) / (1000 * 60 * 60 * 24));
+
+        let current = 0;
+        if (gapFromToday <= 1) {
+          current = 1;
+          for (let i = sortedDates.length - 1; i > 0; i--) {
+            const curr = new Date(sortedDates[i] + 'T00:00:00');
+            const prev = new Date(sortedDates[i - 1] + 'T00:00:00');
+            const diffDays = Math.round((curr - prev) / (1000 * 60 * 60 * 24));
+            if (diffDays === 1) current++;
+            else break;
+          }
+        }
+
+        return { current, best };
+      }
+
+      // Mark a number as saved
+      function markSaved(num, customTag = null) {
+        const key = String(num);
+        if (state.entries[key]) return;
+
+        state.entries[key] = {
+          amount: num,
+          date: getTodayISO(),
+          timestamp: Date.now(),
+          tag: customTag || state.defaultTag
+        };
+
+        saveState();
+        renderAll();
+
+        const completedCount = Object.keys(state.entries).length;
+        const milestones = [10, 25, 50, 91, 100, 150, 183, 200, 250, 274, 300, 350, 365];
+        if (completedCount % 10 === 0 || milestones.includes(completedCount)) {
+          triggerConfetti();
+          showToast(`🎉 Awesome! ${completedCount} days completed! (${formatINR(num)} saved)`, 'success');
+        } else {
+          showToast(`✓ ${formatINR(num)} saved to ${state.entries[key].tag}!`, 'success');
+        }
+      }
+
+      // Unmark a saved number
+      function unmarkSaved(num) {
+        const key = String(num);
+        if (!state.entries[key]) return;
+        delete state.entries[key];
+        saveState();
+        renderAll();
+        showToast(`Removed ₹${num} from saved list.`, 'info');
+      }
+
+      // Update Summary Dashboard Cards
+      function updateDashboard() {
+        const entriesArr = Object.values(state.entries);
+        const totalSaved = entriesArr.reduce((acc, e) => acc + e.amount, 0);
+        const daysDone = entriesArr.length;
+        const remaining = TOTAL_GOAL - totalSaved;
+        const pct = (totalSaved / TOTAL_GOAL) * 100;
+
+        document.getElementById('stat-saved').textContent = formatINR(totalSaved);
+        document.getElementById('stat-percent-badge').textContent = pct.toFixed(1) + '%';
+        document.getElementById('stat-progress-bar').style.width = Math.min(100, pct) + '%';
+
+        document.getElementById('stat-days').textContent = daysDone;
+        document.getElementById('stat-remaining').textContent = formatINR(remaining);
+
+        const streaks = calculateStreaks();
+        document.getElementById('stat-streak').textContent = streaks.current;
+        document.getElementById('stat-best-streak').textContent = `${streaks.best} day${streaks.best === 1 ? '' : 's'}`;
+
+        // Estimated interest (assuming gradual deposit over year -> ~54% average balance factor)
+        const rate = Number(state.interestRate) || 0;
+        const estInterest = totalSaved * (rate / 100) * 0.54;
+        document.getElementById('stat-interest').textContent = '+' + formatINR(estInterest);
+        document.getElementById('stat-projected').textContent = formatINR(totalSaved + estInterest);
+
+        // Print summary
+        document.getElementById('print-summary-text').textContent =
+          `Saved: ${formatINR(totalSaved)} / ₹66,795 (${daysDone}/365 days completed)`;
+      }
+
+      // Render Smart "Aaj ka Budget" Suggestions
+      function renderBudgetSuggestions() {
+        const container = document.getElementById('budget-suggestions');
+        const inputVal = parseInt(document.getElementById('budget-input').value, 10);
+
+        const remainingNums = [];
+        for (let i = 1; i <= 365; i++) {
+          if (!state.entries[String(i)]) remainingNums.push(i);
+        }
+
+        if (remainingNums.length === 0) {
+          container.innerHTML = `<span class="text-xs font-bold text-emerald-500">🏆 Congratulations! All 365 numbers completed!</span>`;
+          return;
+        }
+
+        let picks = [];
+        if (!isNaN(inputVal) && inputVal >= 1) {
+          // Exact match first, then closest below, then 1 closest above
+          const exact = remainingNums.includes(inputVal) ? [inputVal] : [];
+          const below = remainingNums.filter((n) => n < inputVal).slice(-3).reverse();
+          const above = remainingNums.filter((n) => n > inputVal).slice(0, 2);
+          picks = [...exact, ...below, ...above].slice(0, 6);
+        } else {
+          // Default quick picks: smallest, mid, and largest available
+          const small = remainingNums[0];
+          const mid = remainingNums[Math.floor(remainingNums.length / 2)];
+          const large = remainingNums[remainingNums.length - 1];
+          picks = Array.from(new Set([small, mid, large]));
+        }
+
+        container.innerHTML = `<span class="text-xs font-medium text-slate-500 dark:text-slate-400 mr-1">${!isNaN(inputVal) && inputVal >= 1 ? 'Best matches:' : 'Quick picks:'}</span>`;
+
+        picks.forEach((num) => {
+          const isExact = num === inputVal;
+          const btn = document.createElement('button');
+          btn.className = `px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 border ${
+            isExact
+              ? 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-500 shadow-sm'
+              : 'bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 text-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+          }`;
+          btn.innerHTML = `<span>+ ₹${num}</span>${isExact ? '<span class="text-[10px] opacity-90">(Exact)</span>' : ''}`;
+          btn.addEventListener('click', () => {
+            markSaved(num);
+            document.getElementById('budget-input').value = '';
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      // Render 1–365 Grid
+      function renderGrid() {
+        const grid = document.getElementById('tiles-grid');
+        const emptyMsg = document.getElementById('empty-grid-msg');
+        grid.innerHTML = '';
+
+        let minR = 1, maxR = 365;
+        if (currentRangeFilter !== 'all') {
+          const parts = currentRangeFilter.split('-').map(Number);
+          minR = parts[0];
+          maxR = parts[1];
+        }
+
+        const searchNum = currentSearch.trim() !== '' ? parseInt(currentSearch, 10) : null;
+        let visibleCount = 0;
+
+        const frag = document.createDocumentFragment();
+        for (let i = minR; i <= maxR; i++) {
+          if (searchNum !== null && i !== searchNum) continue;
+
+          const savedEntry = state.entries[String(i)];
+          if (currentStatusFilter === 'remaining' && savedEntry) continue;
+          if (currentStatusFilter === 'completed' && !savedEntry) continue;
+
+          visibleCount++;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+
+          if (savedEntry) {
+            btn.className = 'grid-tile tile-saved relative rounded-xl py-2.5 px-1 text-center font-bold text-xs sm:text-sm bg-emerald-500/15 dark:bg-emerald-500/20 border border-emerald-500/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25';
+            btn.innerHTML = `
+              <span class="line-through opacity-85">₹${i}</span>
+              <span class="absolute top-1 right-1 text-[9px] text-emerald-600 dark:text-emerald-400">✓</span>
+            `;
+            btn.title = `Saved on ${formatDateNice(savedEntry.date)} (${savedEntry.tag})`;
+            btn.addEventListener('click', () => openTileModal(i));
+          } else {
+            btn.className = 'grid-tile rounded-xl py-2.5 px-1 text-center font-semibold text-xs sm:text-sm bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-emerald-500/60 hover:bg-emerald-50/50 dark:hover:bg-emerald-500/10';
+            btn.textContent = `₹${i}`;
+            btn.addEventListener('click', () => markSaved(i));
+          }
+
+          frag.appendChild(btn);
+        }
+
+        grid.appendChild(frag);
+        emptyMsg.classList.toggle('hidden', visibleCount > 0);
+      }
+
+      // Render Charts using Chart.js
+      function updateCharts() {
+        const isDark = state.theme === 'dark';
+        const textColor = isDark ? '#94a3b8' : '#64748b';
+        const gridColor = isDark ? 'rgba(148, 163, 184, 0.1)' : 'rgba(148, 163, 184, 0.2)';
+
+        // 1. Cumulative Growth Data grouped by date
+        const entriesSorted = Object.values(state.entries).sort((a, b) => a.timestamp - b.timestamp);
+        const byDate = {};
+        entriesSorted.forEach((e) => {
+          byDate[e.date] = (byDate[e.date] || 0) + e.amount;
+        });
+
+        const dateLabels = Object.keys(byDate).sort();
+        let running = 0;
+        const cumulativeValues = dateLabels.map((d) => {
+          running += byDate[d];
+          return running;
+        });
+
+        const displayLabels = dateLabels.length > 0 ? dateLabels.map(formatDateNice) : ['Start'];
+        const displayData = cumulativeValues.length > 0 ? cumulativeValues : [0];
+
+        const growthCtx = document.getElementById('growth-chart').getContext('2d');
+        if (growthChart) growthChart.destroy();
+        growthChart = new Chart(growthCtx, {
+          type: 'line',
+          data: {
+            labels: displayLabels,
+            datasets: [{
+              label: 'Total Saved (₹)',
+              data: displayData,
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.15)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.35,
+              pointRadius: 3,
+              pointBackgroundColor: '#10b981'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => ' ' + formatINR(ctx.parsed.y)
+                }
+              }
+            },
+            scales: {
+              x: {
+                ticks: { color: textColor, maxTicksLimit: 6, font: { size: 10 } },
+                grid: { display: false }
+              },
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  color: textColor,
+                  font: { size: 10 },
+                  callback: (val) => '₹' + val.toLocaleString('en-IN')
+                },
+                grid: { color: gridColor }
+              }
+            }
+          }
+        });
+
+        // 2. Slab Completion Breakdown
+        const slabs = [
+          { label: '₹1–50', min: 1, max: 50, total: 50, done: 0 },
+          { label: '₹51–150', min: 51, max: 150, total: 100, done: 0 },
+          { label: '₹151–250', min: 151, max: 250, total: 100, done: 0 },
+          { label: '₹251–365', min: 251, max: 365, total: 115, done: 0 }
+        ];
+
+        Object.values(state.entries).forEach((e) => {
+          const s = slabs.find((sl) => e.amount >= sl.min && e.amount <= sl.max);
+          if (s) s.done++;
+        });
+
+        const slabCtx = document.getElementById('slab-chart').getContext('2d');
+        if (slabChart) slabChart.destroy();
+        slabChart = new Chart(slabCtx, {
+          type: 'bar',
+          data: {
+            labels: slabs.map((s) => s.label),
+            datasets: [{
+              label: '% Completed',
+              data: slabs.map((s) => Math.round((s.done / s.total) * 100)),
+              backgroundColor: ['#10b981', '#14b8a6', '#6366f1', '#f59e0b'],
+              borderRadius: 8,
+              barThickness: 22
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => {
+                    const s = slabs[ctx.dataIndex];
+                    return ` ${s.done}/${s.total} days (${ctx.parsed.x}%)`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                max: 100,
+                ticks: { color: textColor, font: { size: 10 }, callback: (v) => v + '%' },
+                grid: { color: gridColor }
+              },
+              y: {
+                ticks: { color: textColor, font: { size: 11, weight: '600' } },
+                grid: { display: false }
+              }
+            }
+          }
+        });
+      }
+
+      // Render History Drawer
+      function renderHistory() {
+        const list = document.getElementById('history-list');
+        const entries = Object.values(state.entries).sort((a, b) => b.timestamp - a.timestamp);
+        document.getElementById('history-count').textContent = `${entries.length} entries recorded`;
+
+        if (entries.length === 0) {
+          list.innerHTML = `<div class="text-center py-12 text-xs text-slate-500 dark:text-slate-400">Abhi tak koi saving record nahi hui hai. Grid se apna pehla number tap karo!</div>`;
+          return;
+        }
+
+        list.innerHTML = '';
+        entries.forEach((e) => {
+          const item = document.createElement('div');
+          item.className = 'flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800';
+          item.innerHTML = `
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold text-xs flex items-center justify-center">₹</div>
+              <div>
+                <p class="text-sm font-bold">${formatINR(e.amount)}</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">${formatDateNice(e.date)} • <span class="text-indigo-500 dark:text-indigo-400 font-medium">${e.tag}</span></p>
+              </div>
+            </div>
+            <button data-undo="${e.amount}" class="text-[11px] font-semibold text-rose-500 hover:underline px-2 py-1">Undo</button>
+          `;
+          item.querySelector('[data-undo]').addEventListener('click', () => {
+            unmarkSaved(e.amount);
+            renderHistory();
+          });
+          list.appendChild(item);
+        });
+      }
+
+      // Tile Detail Modal
+      function openTileModal(num) {
+        const entry = state.entries[String(num)];
+        if (!entry) return;
+        activeModalNumber = num;
+        document.getElementById('modal-tile-amount').textContent = `${formatINR(num)} Saved`;
+        document.getElementById('modal-tile-date').textContent = `Saved on ${formatDateNice(entry.date)}`;
+        document.getElementById('modal-tile-tag').value = entry.tag || 'Airtel Bank';
+
+        const modal = document.getElementById('tile-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeTileModal() {
+        const modal = document.getElementById('tile-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        activeModalNumber = null;
+      }
+
+      // Master Render
+      function renderAll() {
+        updateDashboard();
+        renderBudgetSuggestions();
+        renderGrid();
+        updateCharts();
+      }
+
+      // Event Listeners Setup
+      function bindEvents() {
+        // Default Tag Selector
+        const tagSelect = document.getElementById('default-tag-select');
+        tagSelect.value = state.defaultTag;
+        tagSelect.addEventListener('change', (e) => {
+          state.defaultTag = e.target.value;
+          saveState();
+          showToast(`Default save tag set to ${state.defaultTag}`, 'info');
+        });
+
+        // Interest Mode Selector
+        const interestSelect = document.getElementById('interest-mode-select');
+        interestSelect.value = String(state.interestRate);
+        interestSelect.addEventListener('change', (e) => {
+          state.interestRate = parseFloat(e.target.value);
+          saveState();
+          updateDashboard();
+        });
+
+        // Theme Toggle
+        document.getElementById('btn-theme').addEventListener('click', () => {
+          state.theme = state.theme === 'dark' ? 'light' : 'dark';
+          saveState();
+          applyTheme();
+        });
+
+        // Budget Input & Lucky Pick
+        document.getElementById('budget-input').addEventListener('input', renderBudgetSuggestions);
+        document.getElementById('btn-lucky-pick').addEventListener('click', () => {
+          const maxBudget = parseInt(document.getElementById('budget-input').value, 10);
+          const pool = [];
+          for (let i = 1; i <= 365; i++) {
+            if (!state.entries[String(i)]) {
+              if (isNaN(maxBudget) || maxBudget < 1 || i <= maxBudget) {
+                pool.push(i);
+              }
+            }
+          }
+          if (pool.length === 0) {
+            showToast('Is budget ke andar koi number bacha nahi hai!', 'info');
+            return;
+          }
+          const lucky = pool[Math.floor(Math.random() * pool.length)];
+          markSaved(lucky);
+        });
+
+        // Status Filter Buttons
+        document.querySelectorAll('.status-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            currentStatusFilter = btn.dataset.status;
+            document.querySelectorAll('.status-btn').forEach((b) => {
+              b.className = 'status-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
+            });
+            btn.className = 'status-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm transition';
+            renderGrid();
+          });
+        });
+
+        // Range Tabs
+        document.querySelectorAll('.range-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            currentRangeFilter = btn.dataset.range;
+            document.querySelectorAll('.range-btn').forEach((b) => {
+              b.className = 'range-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 whitespace-nowrap transition';
+            });
+            btn.className = 'range-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white whitespace-nowrap transition';
+            renderGrid();
+          });
+        });
+
+        // Search Input
+        const searchInput = document.getElementById('grid-search');
+        const clearBtn = document.getElementById('clear-search');
+        searchInput.addEventListener('input', (e) => {
+          currentSearch = e.target.value;
+          clearBtn.classList.toggle('hidden', currentSearch === '');
+          renderGrid();
+        });
+        clearBtn.addEventListener('click', () => {
+          currentSearch = '';
+          searchInput.value = '';
+          clearBtn.classList.add('hidden');
+          renderGrid();
+        });
+
+        // Tile Modal Controls
+        document.getElementById('close-tile-modal').addEventListener('click', closeTileModal);
+        document.getElementById('btn-undo-tile').addEventListener('click', () => {
+          if (activeModalNumber !== null) {
+            unmarkSaved(activeModalNumber);
+            closeTileModal();
+          }
+        });
+        document.getElementById('btn-save-tile-tag').addEventListener('click', () => {
+          if (activeModalNumber !== null && state.entries[String(activeModalNumber)]) {
+            state.entries[String(activeModalNumber)].tag = document.getElementById('modal-tile-tag').value;
+            saveState();
+            renderGrid();
+            showToast('Deposit tag updated!', 'success');
+            closeTileModal();
+          }
+        });
+
+        // History Drawer
+        const drawer = document.getElementById('history-drawer');
+        document.getElementById('btn-history').addEventListener('click', () => {
+          renderHistory();
+          drawer.classList.remove('hidden');
+          drawer.classList.add('flex');
+        });
+        document.getElementById('close-history').addEventListener('click', () => {
+          drawer.classList.add('hidden');
+          drawer.classList.remove('flex');
+        });
+
+        // Backup Modal
+        const backupModal = document.getElementById('backup-modal');
+        document.getElementById('btn-backup').addEventListener('click', () => {
+          backupModal.classList.remove('hidden');
+          backupModal.classList.add('flex');
+        });
+        document.getElementById('close-backup').addEventListener('click', () => {
+          backupModal.classList.add('hidden');
+          backupModal.classList.remove('flex');
+        });
+
+        // Export JSON
+        document.getElementById('btn-export-json').addEventListener('click', () => {
+          try {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `365-saving-tracker-2027-${getTodayISO()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup JSON downloaded!', 'success');
+          } catch (err) {
+            showToast('Export failed. Try again.', 'error');
+          }
+        });
+
+        // Import JSON
+        document.getElementById('input-import-json').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const imported = JSON.parse(ev.target.result);
+              if (imported && typeof imported.entries === 'object') {
+                state.entries = imported.entries;
+                if (imported.defaultTag) state.defaultTag = imported.defaultTag;
+                if (typeof imported.interestRate === 'number') state.interestRate = imported.interestRate;
+                saveState();
+                renderAll();
+                backupModal.classList.add('hidden');
+                backupModal.classList.remove('flex');
+                showToast('Backup restored successfully!', 'success');
+              } else {
+                showToast('Invalid backup file format.', 'error');
+              }
+            } catch {
+              showToast('Could not read JSON file.', 'error');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        // Print
+        document.getElementById('btn-print').addEventListener('click', () => {
+          window.print();
+        });
+
+        // Reset Modal
+        const resetModal = document.getElementById('reset-modal');
+        document.getElementById('btn-reset').addEventListener('click', () => {
+          resetModal.classList.remove('hidden');
+          resetModal.classList.add('flex');
+        });
+        document.getElementById('cancel-reset').addEventListener('click', () => {
+          resetModal.classList.add('hidden');
+          resetModal.classList.remove('flex');
+        });
+        document.getElementById('confirm-reset').addEventListener('click', () => {
+          state.entries = {};
+          saveState();
+          renderAll();
+          resetModal.classList.add('hidden');
+          resetModal.classList.remove('flex');
+          showToast('All progress has been reset.', 'info');
+        });
+      }
+
+      // Initialize App
+      window.addEventListener('DOMContentLoaded', () => {
+        loadState();
+        bindEvents();
+        applyTheme();
+        renderAll();
+      });
+    })();
+  </script>
+</body>
+</html>
