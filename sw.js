@@ -1,5 +1,5 @@
 // Network first, so updates show at once; the saved copy is used only when offline.
-const CACHE = 'saving-tracker-v4';
+const CACHE = 'saving-tracker-v5';
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'manifest.webmanifest', 'icon-192.png'])).then(() => self.skipWaiting())));
 // Other sites on this github.io address share cache storage: only remove our own.
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('saving-tracker-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
