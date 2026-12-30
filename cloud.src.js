@@ -2,6 +2,7 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, signOut, deleteUser, onAuthStateChanged } from 'firebase/auth';
 import { getFirestore, doc, runTransaction, deleteDoc, serverTimestamp } from 'firebase/firestore/lite';
+import { getFirestore as liveStore, doc as liveDoc, onSnapshot } from 'firebase/firestore';
 
 // This config is public by design. Access is controlled by firestore.rules.
 const app = initializeApp({
@@ -24,4 +25,6 @@ export const update = (uid, decide) => {
     if (next) t.set(mine(), { ...next, updatedAt: serverTimestamp() });
   });
 };
+// Calls cb(data or null) whenever the stored copy changes on any device. Returns a stop function.
+export const listen = (uid, cb) => onSnapshot(liveDoc(liveStore(app), 'users', uid), s => cb(s.exists() ? s.data({ serverTimestamps: 'none' }) : null), () => {});
 export const erase = async () => { await reauthenticateWithPopup(auth.currentUser, google()); await deleteDoc(mine()); await deleteUser(auth.currentUser); };
